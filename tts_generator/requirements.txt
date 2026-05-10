@@ -1,0 +1,7 @@
+qwen-tts
+streamlit>=1.0
+torch>=2.0
+soundfile>=0.9.2
+numpy
+# FlashAttention 2 might need special compilation, but we list the core requirements first.
+# We assume PyTorch/CUDA is already configured in the container environment.

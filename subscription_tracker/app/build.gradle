@@ -1,0 +1,59 @@
+// app/build.gradle (Module level)
+
+plugins {
+    id 'com.android.application'
+    id 'kotlin-android'
+}
+
+dependencies {
+    // Core Android and Compose dependencies
+    implementation("androidx.core:core-ktx:1.9.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.6.2")
+    implementation("androidx.activity:activity-compose:1.8.1")
+    implementation(platform("androidx.compose:compose-bom:2023.03.00"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-graphics")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.material3:material3")
+
+    // ViewModel and Lifecycle extensions
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.6.2")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.6.2")
+    
+    // Coroutines for asynchronous operations (required by Room/ViewModel)
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+
+    // Room Persistence Library setup
+    def room_version = "2.6.0"
+    implementation("androidx.room:room-runtime:$room_version")
+    annotationProcessor("androidx.room:room-compiler:$room_version")
+    // To use Kotlin annotation processing tool (kapt)
+    kapt("androidx.room:room-compiler:$room_version")
+    // Room with Coroutines support
+    implementation("androidx.room:room-ktx:$room_version") 
+
+    // Compose Navigation (for future routing/screens)
+    implementation("androidx.navigation:navigation-compose:2.7.5")
+}
+
+android {
+    namespace 'com.example.subscriptiontracker'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.example.subscriptiontracker"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    buildFeatures {
+        compose true
+    }
+
+    composeOptions {
+        kotlinCompilerExtensionVersion "1.5.1"
+    }
+}

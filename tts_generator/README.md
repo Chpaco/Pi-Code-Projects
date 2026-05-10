@@ -1,0 +1,5 @@
+ ### Execution Sequence:                                                                                                                                                                                                                                 
+                                                                                                                                                                                                                                                         
+ 1. Activate: source tts_generator/venv/bin/activate                                                                                                                                                                                                     
+ 2. (Wait for prompt change)                                                                                                                                                                                                                             
+ 3. Run Program: streamlit run tts_generator/app.py   

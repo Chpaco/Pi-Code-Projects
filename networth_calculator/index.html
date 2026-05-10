@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Net Worth Calculator</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="editModalTitle">Edit Item</h3>
+                <button type="button" class="close-btn" onclick="closeEditModal()">&times;</button>
+            </div>
+            <form id="editModalForm">
+                <input type="hidden" id="editType">
+                <input type="hidden" id="editContainerId">
+                <input type="hidden" id="editId">
+                <div class="modal-body">
+                    <label>
+                        Name
+                        <input type="text" id="editName" required>
+                    </label>
+                    <label>
+                        Amount
+                        <input type="number" id="editAmount" step="0.01" min="0" required>
+                    </label>
+                    <label id="editInterestRateLabel">
+                        Interest Rate
+                        <input type="number" id="editInterestRate" step="0.01" min="0">
+                    </label>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" onclick="closeEditModal()">Cancel</button>
+                    <button type="submit" class="btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <h1>📊 Net Worth Calculator</h1>
+
+    <!-- Summary Dashboard Section -->
+    <div class="dashboard-grid">
+        <div class="summary-box net-worth-card">
+            <h2>Your Net Worth</h2>
+            <p class="subtitle">Total Assets - Total Liabilities</p>
+            <h3 id="netWorthDisplay">$0.00</h3>
+            <span id="netWorthChange" class="change-indicator"></span>
+        </div>
+
+        <div class="summary-box assets-card">
+            <h2>Total Assets</h2>
+            <p class="subtitle">Savings + Investments</p>
+            <h3 id="totalAssets">$0.00</h3>
+        </div>
+
+        <div class="summary-box liabilities-card">
+            <h2>Total Liabilities</h2>
+            <p class="subtitle">All Debts & Loans</p>
+            <h3 id="totalLiabilities">$0.00</h3>
+            <span id="liabilitiesSubscript" class="subscript"></span>
+            <span id="totalInterestCost" class="subscript"></span>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="main-content-grid">
+        <!-- Left Column - Account Management -->
+        <div class="left-column">
+            <!-- Assets Section -->
+            <div class="category-section">
+                <h2>💰 Assets</h2>
+                
+                <!-- Savings Accounts -->
+                <div class="account-group">
+                    <h3>Savings Accounts</h3>
+                    <div id="savingsList" class="accounts-list"></div>
+                    
+                    <form id="addSavingsForm" class="quick-add-form">
+                        <input type="text" id="savingsName" placeholder="Account name (e.g., Checking, Savings)" required>
+                        <input type="number" id="savingsAmount" step="0.01" min="0" placeholder="Amount ($)" required>
+                        <input type="number" id="savingsInterestRate" step="0.01" min="0" placeholder="Interest Rate (APY %)">
+                        <button type="submit" class="add-btn-small">Add</button>
+                    </form>
+                </div>
+
+                <!-- Investment Accounts -->
+                <div class="account-group">
+                    <h3>Investment Accounts</h3>
+                    <div id="investmentsList" class="accounts-list"></div>
+                    
+                    <form id="addInvestmentForm" class="quick-add-form">
+                        <input type="text" id="investmentName" placeholder="Account name (e.g., IRA, 401k)" required>
+                        <input type="number" id="investmentAmount" step="0.01" min="0" placeholder="Amount ($)" required>
+                        <button type="submit" class="add-btn-small">Add</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Liabilities Section -->
+            <div class="category-section liabilities-section">
+                <h2>📉 Liabilities (Debt)</h2>
+                
+                <div id="debtsList" class="accounts-list"></div>
+                
+                <form id="addDebtForm" class="quick-add-form">
+                    <input type="text" id="debtName" placeholder="Debt name (e.g., Mortgage, Car Loan)" required>
+                    <input type="number" id="debtAmount" step="0.01" min="0" placeholder="Amount ($)" required>
+                    <input type="number" id="debtInterestRate" step="0.01" min="0" placeholder="Interest Rate (%)" required>
+                    <button type="submit" class="add-btn-small">Add</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right Column - Income & Budgeting -->
+        <div class="right-column">
+            <!-- Income Section -->
+            <div class="category-section income-section">
+                <h2>💵 Income Tracking</h2>
+                
+                <form id="incomeForm" class="quick-add-form">
+                    <input type="text" id="incomeSource" placeholder="Income source (e.g., Salary, Freelance)" required>
+                    <input type="number" id="incomeAmount" step="0.01" min="0" placeholder="Amount ($)" required>
+                    <select id="incomeFrequency">
+                        <option value="monthly">Monthly</option>
+                        <option value="biweekly">Bi-Weekly</option>
+                        <option value="weekly">Weekly</option>
+                    </select>
+                    <button type="submit" class="add-btn-small">Add Income</button>
+                </form>
+
+                <div id="incomeList" class="accounts-list income-list"></div>
+            </div>
+
+            <!-- Budget Allocation Section -->
+            <div class="category-section budget-section">
+                <h2>📈 Monthly Budget Allocation</h2>
+                
+                <div class="budget-summary">
+                    <p><strong>Total Income:</strong> $<span id="totalIncome">$0.00</span>/month</p>
+                    <p><strong>Budgeted Amount:</strong> $<span id="totalBudgeted">$0.00</span></p>
+                    <div class="budget-progress">
+                        <div id="budgetProgress" class="progress-bar"></div>
+                        <span id="budgetPercentage">0%</span>
+                    </div>
+                </div>
+
+                <form id="budgetForm" class="quick-add-form budget-form">
+                    <h3>Add Budget Item</h3>
+                    
+                    <select id="budgetCategory" required>
+                        <option value="">-- Select Category --</option>
+                        <optgroup label="Essential Expenses">
+                            <option value="housing">🏠 Housing (Rent/Mortgage)</option>
+                            <option value="utilities">⚡ Utilities</option>
+                            <option value="food">🍞 Food & Groceries</option>
+                            <option value="transportation">🚗 Transportation/Gas</option>
+                            <option value="insurance">🏥 Insurance</option>
+                        </optgroup>
+                        <optgroup label="Debt Payments">
+                            <option value="debt-minimum">💳 Minimum Debt Payment</option>
+                            <option value="debt-extra">➕ Extra Debt Payment</option>
+                        </optgroup>
+                        <optgroup label="Savings & Investing">
+                            <option value="savings-auto">📈 Automatic Savings Transfer</option>
+                            <option value="investing-401k">💼 401k Contribution</option>
+                            <option value="investing-ira">🏦 IRA Contribution</option>
+                        </optgroup>
+                        <optgroup label="Lifestyle">
+                            <option value="subscriptions">📺 Subscriptions</option>
+                            <option value="entertainment">🎬 Entertainment</option>
+                            <option value="clothing">👕 Clothing</option>
+                            <option value="miscellaneous">🛍️ Miscellaneous</option>
+                        </optgroup>
+                    </select>
+
+                    <input type="number" id="budgetAmount" step="0.01" min="0" placeholder="Amount ($)" required>
+                    
+                    <!-- Debt Selection for Debt Payments -->
+                    <select id="allocationTarget" style="display: none;" placeholder="Select target account or debt">
+                        <option value="">-- Select target --</option>
+                    </select>
+                    
+                    <!-- Recurring Payment Options -->
+                    <div class="recurring-options">
+                        <label><input type="checkbox" id="isRecurring" checked> Is recurring payment?</label>
+                        
+                        <select id="paymentFrequency">
+                            <option value="">-- Frequency --</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="biweekly">Bi-Weekly</option>
+                            <option value="monthly">Monthly</option>
+                        </select>
+                        
+                        <input type="number" id="dayOfMonth" min="1" max="31" placeholder="Day of month (1-31)" disabled style="display: none;">
+                    </div>
+
+                    <!-- Auto-fill suggestions -->
+                    <div class="auto-fill-hint" id="autoFillHint"></div>
+
+                    <button type="submit" class="add-btn-small budget-submit">Add to Budget</button>
+                </form>
+
+                <div id="budgetList" class="accounts-list budget-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manual Adjustments Section -->
+    <div class="manual-adjustments-section">
+        <h2>🔧 Manual Adjustments</h2>
+        <p class="subtitle">For unexpected expenses or balance corrections</p>
+        
+        <form id="adjustmentForm" class="quick-add-form">
+            <select id="adjustmentType" required>
+                <option value="">-- Select Adjustment Type --</option>
+                <optgroup label="Asset Adjustments">
+                    <option value="savings-decrease">📉 Decrease Savings</option>
+                    <option value="savings-increase">📈 Increase Savings</option>
+                    <option value="investing-decrease">📉 Decrease Investments</option>
+                    <option value="investing-increase">📈 Increase Investments</option>
+                </optgroup>
+                <optgroup label="Debt Adjustments">
+                    <option value="debt-decrease">📉 Pay Down Debt</option>
+                    <option value="debt-increase">📈 Add to Debt (New Loan)</option>
+                </optgroup>
+            </select>
+
+            <input type="text" id="adjustmentReason" placeholder="Reason/Notes (optional)">
+            
+            <div class="adjustment-actions">
+                <button type="submit" class="add-btn-small adjustment-submit">Apply Adjustment</button>
+                
+                <!-- Quick Actions -->
+                <div class="quick-actions">
+                    <button type="button" id="undoLast" title="Undo last adjustment">↩️ Undo</button>
+                    <button type="button" id="resetAll" title="Reset all values">🔄 Reset</button>
+                </div>
+            </div>
+
+            <div id="adjustmentHistory" class="adjustment-history"></div>
+        </form>
+    </div>
+
+    <!-- Financial Health Metrics -->
+    <div class="metrics-section">
+        <h2>📊 Financial Health Metrics</h2>
+        
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <h3>Savings Rate</h3>
+                <p id="savingsRate" class="metric-value">0%</p>
+                <span class="metric-label">Income saved vs. earned</span>
+            </div>
+
+            <div class="metric-card">
+                <h3>Debt-to-Income Ratio</h3>
+                <p id="dtiRatio" class="metric-value">0%</p>
+                <span class="metric-label">Monthly debt / Monthly income</span>
+            </div>
+
+            <div class="metric-card">
+                <h3>Budget Utilization</h3>
+                <p id="budgetUtilization" class="metric-value">0%</p>
+                <span class="metric-label">Budgeted vs. Income</span>
+            </div>
+
+            <div class="metric-card">
+                <h3>Estimated Savings Interest</h3>
+                <p id="totalSavingsInterest" class="metric-value">$0.00/mo</p>
+                <span class="metric-label">Monthly estimated savings interest</span>
+            </div>
+
+            <div class="metric-card">
+                <h3>Net Worth Trend</h3>
+                <p id="trendIndicator" class="metric-value neutral">No Data</p>
+                <span class="metric-label">Track over time</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Welcome/Empty State -->
+    <div id="welcomeMessage" class="welcome-message">
+        <h2>Welcome to Net Worth Calculator!</h2>
+        <p>Start by adding your assets, debts, and income sources.</p>
+        
+        <div class="quick-start-tips">
+            <h3>Quick Start Tips:</h3>
+            <ul>
+                <li>Add your savings and investment accounts on the left</li>
+                <li>Track your debts (mortgage, loans, credit cards)</li>
+                <li>Set up income sources to calculate financial health metrics</li>
+                <li>Create a budget allocation for each paycheck</li>
+            </ul>
+        </div>
+
+        <button type="button" id="getStartedBtn" class="welcome-btn">Get Started →</button>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

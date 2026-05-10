@@ -1,0 +1,13 @@
+{
+    "name": "Python TTS Generator",
+    // Changed to a CUDA-enabled Python image for PyTorch compatibility
+    "image": "mcr.microsoft.com/devcontainers/python:3.10-cuda-12.1",
+
+    // This block tells Docker to pass your host's GPU into the container
+    "runArgs": [
+        "--gpus", "all"
+    ],
+
+    // Install project dependencies after the image is built and available in the container
+    "postCreateCommand": "pip install -r tts_generator/requirements.txt"
+}

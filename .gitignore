@@ -1,0 +1,39 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyvault
+venv/
+.venv/
+env/
+ENV/
+*.env
+
+# IDE / editor
+.idea/
+.vscode/
+*.suo
+*.user
+*.userosscache
+*.sln
+*.db
+*.DS_Store
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Local assistant/workspace data
+.pi/
+workspaces/
+
+# Backup files
+*.backup
+*~
+
+# Logs
+*.log
+
+# Build / distribution
+dist/
+build/

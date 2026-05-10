@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Loan Payment Tracker</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎓 Student Loan Payment Tracker</h1>
+            <p id="last-updated">Set up your loans to begin tracking</p>
+            <button id="refresh-btn" class="btn btn-small" onclick="checkTimeAndPayments()">🔄 Check Payments</button>
+        </header>
+
+        <!-- Setup Section -->
+        <section id="setup-section" class="section">
+            <h2>➕ Add Your Loans</h2>
+            <form id="loan-form">
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="loan-name">Loan Name *</label>
+                        <input type="text" id="loan-name" placeholder='e.g., "Federal Direct Stafford"' required>
+                    </div>
+                    <div class="form-group">
+                        <label for="loan-balance">Total Balance ($) *</label>
+                        <input type="number" id="loan-balance" placeholder="e.g., 15000" min="0" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="loan-rate">Annual Interest Rate (%) *</label>
+                        <input type="number" id="loan-rate" placeholder="e.g., 5.5" min="0" max="100" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="loan-payment">Monthly Payment ($) *</label>
+                        <input type="number" id="loan-payment" placeholder="e.g., 200" min="0" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="loan-frequency">Payment Frequency</label>
+                        <select id="loan-frequency">
+                            <option value="monthly" selected>Monthly</option>
+                            <option value="biweekly">Bi-Weekly (26 payments/yr)</option>
+                            <option value="twice-monthly">Twice Monthly</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="loan-lender">Lender / Servicer</label>
+                        <input type="text" id="loan-lender" placeholder='e.g., "MOHELA"'>
+                    </div>
+                    <div class="form-group">
+                        <label for="loan-type">Loan Type</label>
+                        <select id="loan-type">
+                            <option value="">— Select —</option>
+                            <option value="subsidized">Subsidized</option>
+                            <option value="unsubsidized">Unsubsidized</option>
+                            <option value="parent-plus">Parent PLUS</option>
+                            <option value="private">Private</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="loan-notes">Notes</label>
+                        <input type="text" id="loan-notes" placeholder='e.g., "Account ending in 1234"'>
+                    </div>
+                </div>
+                <div style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;">
+                    <button type="submit" class="btn btn-primary">Add Loan</button>
+                    <label style="display:flex;align-items:center;gap:0.35rem;font-size:0.82rem;color:var(--text-muted);cursor:pointer;">
+                        <input type="checkbox" id="variable-rate-check"> Variable rate (track changes over time)
+                    </label>
+                </div>
+            </form>
+        </section>
+
+        <!-- Dashboard -->
+        <section id="dashboard" class="hidden">
+            <!-- Top Summary -->
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <span class="summary-label">Total Debt</span>
+                    <span class="summary-value" id="total-debt">$0</span>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-label">Monthly Payment</span>
+                    <span class="summary-value" id="total-payment">$0</span>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-label">Total Paid</span>
+                    <span class="summary-value" id="total-paid">$0</span>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-label">Principal Paid Down</span>
+                    <span class="summary-value" id="principal-reduction">$0</span>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-label">Total Interest Paid</span>
+                    <span class="summary-value" id="total-interest-paid">$0</span>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="overall-progress">
+                <div class="progress-header">
+                    <span>Overall Payoff Progress</span>
+                    <span id="progress-percent">0%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="progress-fill" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Loan Cards -->
+            <div id="loan-cards"></div>
+
+            <!-- What-If Calculator -->
+            <div class="section" id="what-if-section">
+                <h2>🔮 What-If Calculator</h2>
+                <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:1.25rem;">Adjust your monthly payment to see how it affects your payoff timeline and total interest.</p>
+                <div class="calculator-controls">
+                    <div class="form-group" style="flex:1;">
+                        <label for="what-if-multiplier">Increase payment by multiplier</label>
+                        <input type="range" id="what-if-multiplier" min="1" max="3" step="0.05" value="1" oninput="updateWhatIf()">
+                        <span class="slider-value" id="multiplier-display">1.0x</span>
+                    </div>
+                    <div class="form-group" style="flex:1;">
+                        <label for="what-if-extra">Or add a fixed extra amount ($)</label>
+                        <input type="number" id="what-if-extra" value="0" min="0" step="10" oninput="updateWhatIf()" style="padding:0.5rem;">
+                    </div>
+                    <div class="form-group" style="flex:1;">
+                        <label for="what-if-extra-monthly">Extra payment each month ($)</label>
+                        <input type="number" id="what-if-extra-monthly" value="0" min="0" step="10" oninput="updateWhatIf()" style="padding:0.5rem;">
+                    </div>
+                </div>
+                <div id="what-if-results" class="what-if-results">
+                    <div class="what-if-card what-if-current">
+                        <h4>Current Plan</h4>
+                        <div class="what-if-stats">
+                            <div class="what-if-stat"><span class="what-if-label">Monthly Payment</span><span class="what-if-value" id="wif-current-payment">$0</span></div>
+                            <div class="what-if-stat"><span class="what-if-label">Payoff Time</span><span class="what-if-value" id="wif-current-time">—</span></div>
+                            <div class="what-if-stat"><span class="what-if-label">Total Interest</span><span class="what-if-value" id="wif-current-interest">$0</span></div>
+                        </div>
+                    </div>
+                    <div class="what-if-card what-if-scenario" id="wif-scenario-card">
+                        <h4>Scenario</h4>
+                        <div class="what-if-stats">
+                            <div class="what-if-stat"><span class="what-if-label">New Monthly Payment</span><span class="what-if-value" id="wif-scenario-payment">$0</span></div>
+                            <div class="what-if-stat"><span class="what-if-label">Payoff Time</span><span class="what-if-value" id="wif-scenario-time">—</span></div>
+                            <div class="what-if-stat"><span class="what-if-label">Total Interest</span><span class="what-if-value" id="wif-scenario-interest">$0</span></div>
+                            <div class="what-if-stat"><span class="what-if-label">Time Saved</span><span class="what-if-value" id="wif-scenario-time-saved">—</span></div>
+                            <div class="what-if-stat"><span class="what-if-label">Interest Saved</span><span class="what-if-value" id="wif-scenario-interest-saved">—</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Debt Strategy Comparison -->
+            <div class="section" id="strategy-section">
+                <h2>⚔️ Debt Payoff Strategies</h2>
+                <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:1.25rem;">Compare two popular strategies to see which saves you more money.</p>
+                <div class="strategy-grid">
+                    <div class="strategy-card" id="strategy-avalanche">
+                        <div class="strategy-header" style="background:linear-gradient(135deg,#ef4444,#f97316);">
+                            <h3>🔥 Avalanche</h3>
+                            <span class="strategy-subtitle">Highest interest first</span>
+                        </div>
+                        <div class="strategy-body">
+                            <div class="strategy-row"><span>Payoff Time</span><span id="av-time">—</span></div>
+                            <div class="strategy-row"><span>Total Interest</span><span id="av-interest">—</span></div>
+                            <div class="strategy-row"><span>Strategy</span><span class="strategy-desc">Attack the loan with the highest rate first while paying minimums on others</span></div>
+                        </div>
+                    </div>
+                    <div class="strategy-card" id="strategy-snowball">
+                        <div class="strategy-header" style="background:linear-gradient(135deg,#10b981,#06b6d4);">
+                            <h3>❄️ Snowball</h3>
+                            <span class="strategy-subtitle">Smallest balance first</span>
+                        </div>
+                        <div class="strategy-body">
+                            <div class="strategy-row"><span>Payoff Time</span><span id="sb-time">—</span></div>
+                            <div class="strategy-row"><span>Total Interest</span><span id="sb-interest">—</span></div>
+                            <div class="strategy-row"><span>Strategy</span><span class="strategy-desc">Pay off the smallest loan first for quick wins, then roll that payment into the next</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div id="strategy-recommendation" class="strategy-recommendation"></div>
+            </div>
+
+            <!-- Milestones -->
+            <div class="section" id="milestones-section">
+                <h2>🏆 Milestones</h2>
+                <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:1rem;">Track your progress toward major milestones. Celebrate every win!</p>
+                <div id="milestones-list" class="milestones-list"></div>
+                <div id="milestone-add-form" class="milestone-add-form">
+                    <input type="text" id="milestone-name" placeholder="Custom milestone name..." class="milestone-input">
+                    <button class="btn btn-small btn-primary" onclick="addCustomMilestone()">Add Milestone</button>
+                </div>
+            </div>
+
+            <!-- Payment History -->
+            <div class="section" id="history-section">
+                <div class="history-header">
+                    <h2>📜 Payment History</h2>
+                    <div style="display:flex;gap:0.5rem;">
+                        <button class="btn btn-small btn-primary" onclick="exportCSV()">📤 Export CSV</button>
+                        <button class="btn btn-small" style="background:var(--card-bg-alt);color:var(--text);" onclick="exportJSON()">💾 Backup JSON</button>
+                        <button class="btn btn-small btn-danger" onclick="clearHistory()">Clear History</button>
+                    </div>
+                </div>
+                <div class="history-table-wrapper">
+                    <table id="history-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Type</th>
+                                <th>Loan</th>
+                                <th>Payment</th>
+                                <th>Interest</th>
+                                <th>Principal Applied</th>
+                                <th>New Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Settings Bar -->
+        <div class="settings-bar" id="settings-bar" style="display:none">
+            <div class="settings-row">
+                <label>
+                    Auto-apply payments on open
+                    <input type="checkbox" id="auto-pay-toggle" checked>
+                </label>
+                <label>
+                    Show countdown to next payment
+                    <input type="checkbox" id="countdown-toggle" checked>
+                </label>
+                <button class="btn btn-small" style="background:var(--card-bg-alt);color:var(--text);" onclick="importJSON()">📥 Import JSON</button>
+                <button class="btn btn-small btn-danger" onclick="resetAll()">Reset Everything</button>
+            </div>
+        </div>
+
+        <section class="section">
+            <h2>ℹ️ How It Works</h2>
+            <ul>
+                <li><strong>Add loans</strong> with balance, rate, payment, frequency, lender, and notes.</li>
+                <li><strong>Monthly cycle:</strong> Each payment calculates accrued interest, applies your payment, and reduces principal.</li>
+                <li><strong>Extra payments:</strong> Click <strong>💳 Extra Payment</strong> on a loan card to log one-time lump sum payments.</li>
+                <li><strong>What-If Calculator:</strong> Adjust your payment amount to see payoff timeline and interest savings.</li>
+                <li><strong>Strategy comparison:</strong> See how the Avalanche (highest rate first) and Snowball (smallest balance first) strategies compare.</li>
+                <li><strong>Milestones:</strong> Celebrate when you hit 25%, 50%, 75% payoff — and add custom ones!</li>
+                <li><strong>Data safety:</strong> Export JSON backup or CSV history anytime.</li>
+                <li>All data persists in your browser's localStorage.</li>
+            </ul>
+        </section>
+    </div>
+
+    <!-- Hidden file input for JSON import -->
+    <input type="file" id="json-import-input" accept=".json" style="display:none" onchange="handleImport(event)">
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="confirm-modal">
+        <div class="modal">
+            <h3 id="modal-title"></h3>
+            <p id="modal-message" style="color:var(--text-muted);margin-bottom:1.25rem;font-size:0.95rem;"></p>
+            <div id="modal-extra-content" style="margin-bottom:1rem;"></div>
+            <div class="modal-actions">
+                <button class="btn btn-small" id="modal-cancel" style="background:var(--card-bg-alt);color:var(--text);">Cancel</button>
+                <button class="btn btn-success" id="modal-confirm">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Extra Payment Modal -->
+    <div class="modal-overlay" id="extra-payment-modal">
+        <div class="modal">
+            <h3>💳 Extra Payment</h3>
+            <p id="extra-payment-loan" style="color:var(--text-muted);margin-bottom:1rem;"></p>
+            <div class="form-group" style="margin-bottom:1rem;">
+                <label for="extra-payment-amount">Amount ($)</label>
+                <input type="number" id="extra-payment-amount" min="0" step="1" placeholder="e.g., 500">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-small" id="extra-payment-cancel" style="background:var(--card-bg-alt);color:var(--text);">Cancel</button>
+                <button class="btn btn-success" id="extra-payment-confirm">Apply Extra Payment</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Variable Rate Modal -->
+    <div class="modal-overlay" id="rate-change-modal">
+        <div class="modal">
+            <h3>📊 Update Interest Rate</h3>
+            <p id="rate-change-loan" style="color:var(--text-muted);margin-bottom:1rem;"></p>
+            <div class="form-group" style="margin-bottom:1rem;">
+                <label for="rate-change-new">New Annual Rate (%)</label>
+                <input type="number" id="rate-change-new" min="0" max="100" step="0.01" placeholder="e.g., 6.2">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-small" id="rate-change-cancel" style="background:var(--card-bg-alt);color:var(--text);">Cancel</button>
+                <button class="btn btn-success" id="rate-change-confirm">Update Rate</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

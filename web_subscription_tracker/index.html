@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subscription Tracker</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Toast Notification Container -->
+        <div id="toastContainer" class="toast-container"></div>
+
+        <h1>💰 Subscription Tracker</h1>
+
+        <!-- Cost Summary Section -->
+        <div class="summary-box">
+            <h2>Monthly Total: $<span id="monthlyTotal">$0.00</span></h2>
+            <h2>Yearly Total: $<span id="yearlyTotal">$0.00</span></h2>
+        </div>
+        
+        <!-- Subscription List Section -->
+        <div class="list-container">
+            <h3>Your Subscriptions</h3>
+            <ul id="subscriptionList" class="subscription-list">
+                <!-- Subscriptions will be inserted here by JavaScript -->
+            </ul>
+
+            <!-- Add New Subscription Form -->
+            <form id="addSubscriptionForm" class="input-form">
+                <h2>Add New Subscription</h2>
+                
+                <!-- Name Field with Validation -->
+                <div class="input-group name-input">
+                    <label for="name">Name:</label>
+                    <input type="text" id="name" required placeholder="e.g., Netflix">
+                    <span class="validation-error" style="display: none;"></span>
+                </div>
+                
+                <!-- Billing Cycle -->
+                <div class="input-group cycle-select">
+                    <label>Billing Cycle:</label>
+                    <input type="radio" id="monthlyCycle" name="billingCycle" value="monthly" checked>
+                    <label for="monthlyCycle">Monthly</label>
+                    <input type="radio" id="yearlyCycle" name="billingCycle" value="yearly">
+                    <label for="yearlyCycle">Yearly</label>
+                </div>
+                
+                <!-- Cost Amount Field with Validation -->
+                <div class="input-group">
+                    <label for="costInput">Cost Amount ($):</label>
+                    <input type="number" id="costInput" step="0.01" min="0.01" required placeholder="Enter cost amount (e.g., 9.99 or 99.99)">
+                    <span class="validation-error" style="display: none;"></span>
+                </div>
+
+                <!-- Category Selector -->
+                <div class="input-group">
+                    <label for="categorySelect">Category:</label>
+                    <select id="categorySelect" required>
+                        <option value="">-- Select a category --</option>
+                        <option value="streaming">📺 Streaming</option>
+                        <option value="software">💻 Software</option>
+                        <option value="services">🔧 Services</option>
+                        <option value="utilities">⚡ Utilities</option>
+                        <option value="education">📚 Education</option>
+                        <option value="health">🏥 Health & Fitness</option>
+                        <option value="other">📦 Other</option>
+                    </select>
+                </div>
+                <div class="input-group calculated-output">
+                    <p>Calculated equivalent: <span id="calculatedCostDisplay">Monthly: $9.99 / Yearly: $120.00</span></p>
+                </div>
+                <button type="submit" class="add-btn">Add Subscription</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
