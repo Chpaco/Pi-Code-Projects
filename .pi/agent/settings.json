@@ -1,0 +1,5 @@
+{
+  "lastChangelogVersion": "0.69.0",
+  "defaultProvider": "lmstudio",
+  "defaultModel": "gemma-4-E4B-it-NVFP4"
+}

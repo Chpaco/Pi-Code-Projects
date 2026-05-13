@@ -24,7 +24,7 @@ ENV/
 Thumbs.db
 
 # Local assistant/workspace data
-.pi/
+
 workspaces/
 
 # Backup files

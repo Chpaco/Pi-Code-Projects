@@ -1,0 +1,20 @@
+{
+  "providers": {
+    "lmstudio": {
+      "api": "openai-completions",
+      "baseUrl": "http://127.0.0.1:8080/v1",
+      "apiKey": "openai-completions",
+      "compat": {
+        "supportsDeveloperRole": false,
+        "supportsReasoningEffort": false
+      },
+      "models": [
+        {
+          "id": "Qwen-35b",
+          "name": "qwen-35b",
+          "contextWindow": 131072
+        }
+      ]
+    }
+  }
+}

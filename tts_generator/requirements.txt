@@ -3,5 +3,6 @@ streamlit>=1.0
 torch>=2.0
 soundfile>=0.9.2
 numpy
-# FlashAttention 2 might need special compilation, but we list the core requirements first.
-# We assume PyTorch/CUDA is already configured in the container environment.
+flash-attn
+# FlashAttention 2 requires CUDA toolkit for compilation
+# The devcontainer installs CUDA toolkit via the NVIDIA CUDA feature.

@@ -1,48 +1,60 @@
+import importlib.util
 import torch
-import soundfile as sf
 from qwen_tts import Qwen3TTSModel
-import os
 
 class TTSEngine:
     """
-    A singleton class to manage and access the Qwen3-TTS model instance efficiently.
+    A lightweight wrapper for the Qwen3-TTS model that loads lazily and uses GPU-friendly settings.
     """
-    _instance = None
-    
-    def __new__(cls):
-        if cls._instance is None:
-            cls._instance = super(TTSEngine, cls).__new__(cls)
-            # Initialize model only if it hasn't been done already
-            cls._instance._model = None
-            cls._instance._model_loaded = False # Track loading state
 
-            try:
-                print("--- Initializing Qwen3-TTS Model (This may take a moment on the first run)... ---")
-                MODEL_ID = "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign" 
-                
-                # Check for CUDA availability to set up device correctly
-                use_cuda = torch.cuda.is_available()
+    def __init__(self):
+        self._model = None
+        self._model_loaded = False
+        self._torch_dtype = torch.float32
+        self._device = "cpu"
 
-                cls._instance._model = Qwen3TTSModel.from_pretrained(
-                    MODEL_ID,
-                    device_map="cuda:0" if use_cuda else "cpu", # Use CUDA only if available
-                    dtype=torch.bfloat16,
-                    # Only try to use flash attention if we know CUDA is present AND the package might be installed
-                    attn_implementation="flash_attention_2" if use_cuda and 'flash_attn' in os.environ else None 
-                )
-                print("--- Qwen3-TTS Model successfully loaded. ---")
-                cls._instance._model_loaded = True
+    def _flash_attn_available(self) -> bool:
+        return importlib.util.find_spec("flash_attn") is not None
 
-            except Exception as e:
-                print(f"FATAL ERROR loading TTS Model. Ensure CUDA drivers and PyTorch are correctly configured in the container.")
-                print(f"Error details: {e}")
-                # Set the internal attribute directly to None instead of trying to write to the property
-                cls._instance._model = None 
-                cls._instance._model_loaded = False
-        return cls._instance
+    def _select_dtype(self) -> torch.dtype:
+        if torch.cuda.is_available():
+            return torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+        return torch.float32
+
+    def _load_model(self):
+        if self._model is not None:
+            return
+
+        print("--- Initializing Qwen3-TTS Model (first generation only) ---")
+        MODEL_ID = "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign"
+
+        use_cuda = torch.cuda.is_available()
+        self._torch_dtype = self._select_dtype()
+        self._device = "cuda" if use_cuda else "cpu"
+        attn_impl = "flash_attention_2" if use_cuda and self._flash_attn_available() else None
+        device_map = "auto" if use_cuda else "cpu"
+
+        try:
+            self._model = Qwen3TTSModel.from_pretrained(
+                MODEL_ID,
+                device_map=device_map,
+                torch_dtype=self._torch_dtype,
+                attn_implementation=attn_impl,
+            )
+            self._model_loaded = True
+            print(f"--- Qwen3-TTS Model loaded on {self._device} with dtype={self._torch_dtype} ---")
+            if use_cuda and attn_impl is None:
+                print("--- Optional: install flash-attn for faster attention kernels on CUDA. ---")
+        except Exception as e:
+            print("FATAL ERROR loading TTS Model. Ensure CUDA drivers and PyTorch are correctly configured in the container.")
+            print(f"Error details: {e}")
+            self._model = None
+            self._model_loaded = False
 
     @property
     def model(self):
+        if self._model is None:
+            self._load_model()
         return self._model
 
     def generate_speech(self, text: str, language: str = "English", instruct: str = "", sr: int = 12):
@@ -54,18 +66,27 @@ class TTSEngine:
             raise ConnectionError("TTS Model failed to initialize. Check container setup logs.")
 
         print(f"Generating speech for '{text[:50]}...' with instruction: '{instruct}'")
-        
+
         try:
-            # Use generate_voice_design as it handles the 'instruct' parameter 
-            wavs, generated_sr = self.model.generate_voice_design(
-                text=text,
-                language=language,
-                instruct=instruct,
-            )
-            return wavs[0], generated_sr # Return first (and only) result
+            with torch.no_grad():
+                if torch.cuda.is_available():
+                    with torch.autocast(device_type="cuda", dtype=self._torch_dtype):
+                        wavs, generated_sr = self.model.generate_voice_design(
+                            text=text,
+                            language=language,
+                            instruct=instruct,
+                        )
+                else:
+                    wavs, generated_sr = self.model.generate_voice_design(
+                        text=text,
+                        language=language,
+                        instruct=instruct,
+                    )
+
+            return wavs[0], generated_sr
         except Exception as e:
             print(f"Error during TTS generation: {e}")
             raise
 
-# Initialize the engine globally to ensure loading happens immediately/on first call.
+# Create a global wrapper that loads only when first needed.
 tts_engine = TTSEngine()
